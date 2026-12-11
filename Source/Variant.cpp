@@ -18,6 +18,7 @@
 
 #include "Variant.h"
 #include <assert.h>
+#include <cstring>
 #include <sstream>
 
 
@@ -37,10 +38,11 @@ Variant::Variant(const char* v) : Variant(std::string(v)) { } // Allow Variant("
 
 Variant::Variant(std::float_t x, std::float_t y, std::float_t z)
 {
-    assert(sizeof(std::uint32_t) == sizeof(std::float_t)); // Required for pointer cast to work below
-    std::uint32_t xInt = *(std::uint32_t*)&x;
-    std::uint32_t yInt = *(std::uint32_t*)&y;
-    std::uint32_t zInt = *(std::uint32_t*)&z;
+    assert(sizeof(std::uint32_t) == sizeof(std::float_t)); // Required for memcpy below
+    std::uint32_t xInt(0), yInt(0), zInt(0);
+    std::memcpy(&xInt, &x, sizeof(xInt));
+    std::memcpy(&yInt, &y, sizeof(yInt));
+    std::memcpy(&zInt, &z, sizeof(zInt));
 
     m_value = ByteVector
         ({

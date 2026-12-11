@@ -12,6 +12,7 @@ FetchContent_MakeAvailable(googletest)
 
 add_executable(NanoOcp1Tests
     Ocp1DataTypesTest.cpp
+    Ocp1TypePunningTest.cpp
     VariantTest.cpp
     Ocp1MessageTest.cpp
     ObjectDefinitionsTest.cpp
