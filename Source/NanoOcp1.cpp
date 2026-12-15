@@ -140,8 +140,10 @@ void NanoOcp1Client::connectionMade()
 
 void NanoOcp1Client::connectionLost()
 {
+    // Contained here, not just by dispatchOrCall's outer SafeInvoke: a throw must not skip the
+    // timer restart below, or this client would silently stop retrying to reconnect.
     if (onConnectionLost)
-        onConnectionLost();
+        SafeInvoke(onConnectionLost);
 
     if (m_running)
         startTimer(500); // start trying to reestablish connection

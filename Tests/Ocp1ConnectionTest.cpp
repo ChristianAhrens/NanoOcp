@@ -23,3 +23,19 @@ TEST(Ocp1Connection, ValidSchedulerConstructs)
     auto scheduler = std::make_shared<NanoTimerScheduler>();
     EXPECT_NO_THROW({ NanoOcp1Client client(scheduler, std::string{}, 0, /*callbacksOnMessageThread=*/true); });
 }
+
+// dispatchOrCall's synchronous (callbacksOnMessageThread=false) path must contain a throwing
+// callback rather than let it escape to the socket read thread's top level (which would std::terminate).
+// Mirrors NanoTimerScheduler::State::InvokeUnlocked: asserts in Debug (NDEBUG not defined) so a
+// developer can pinpoint it, silently contains in Release so it can't crash the field build.
+#if defined(NDEBUG)
+TEST(Ocp1Connection, SafeInvokeContainsThrowingCallback)
+{
+    EXPECT_NO_THROW(Ocp1Connection::SafeInvoke([]() { throw std::runtime_error("boom"); }));
+}
+#else
+TEST(Ocp1Connection, SafeInvokeAssertsOnThrowingCallback)
+{
+    EXPECT_DEATH(Ocp1Connection::SafeInvoke([]() { throw std::runtime_error("boom"); }), "");
+}
+#endif

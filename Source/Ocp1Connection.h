@@ -175,6 +175,13 @@ private:
     std::shared_ptr<NanoTimerScheduler> m_scheduler;
     void dispatchOrCall(std::function<void(Ocp1Connection&)> fn);
 
+public:
+    // Runs task(), containing (not propagating) any exception it throws. Exposed (rather than
+    // kept private) so it can be unit-tested in isolation, without a live connection/socket.
+    static void SafeInvoke(const std::function<void()>& task);
+
+private:
+
     void runThread();
     int  writeData(void*, int);
 
