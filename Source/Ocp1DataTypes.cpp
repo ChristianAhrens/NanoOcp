@@ -257,13 +257,13 @@ std::float_t DataToFloat(const ByteVector& parameterData, bool* pOk)
     std::float_t ret(0);
 
     bool ok = (parameterData.size() >= sizeof(std::float_t)); // 4 bytes expected.
-    ok = ok && (sizeof(int) == sizeof(std::float_t)); // Required for pointer cast to work
+    ok = ok && (sizeof(int) == sizeof(std::float_t)); // Required for memcpy below
     if (ok)
     {
         int intValue = (((parameterData[0] << uint8_24) & 0xff000000) +
                         ((parameterData[1] << uint8_16) & 0x00ff0000) +
                         ((parameterData[2] << uint8_8)  & 0x0000ff00) + parameterData[3]);
-        ret = *(std::float_t*)&intValue;
+        std::memcpy(&ret, &intValue, sizeof(ret)); // avoids strict-aliasing UB / alignment faults
     }
 
     if (pOk != nullptr)
@@ -279,8 +279,9 @@ ByteVector DataFromFloat(std::float_t floatValue)
     ByteVector ret;
     ret.reserve(4);
 
-    assert(sizeof(std::uint32_t) == sizeof(std::float_t)); // Required for pointer cast to work
-    std::uint32_t intValue = *(std::uint32_t*)&floatValue;
+    assert(sizeof(std::uint32_t) == sizeof(std::float_t)); // Required for memcpy below
+    std::uint32_t intValue(0);
+    std::memcpy(&intValue, &floatValue, sizeof(intValue));
 
     ret.push_back(static_cast<std::uint8_t>(intValue >> 24));
     ret.push_back(static_cast<std::uint8_t>(intValue >> 16));
@@ -295,7 +296,7 @@ std::double_t DataToDouble(const ByteVector& parameterData, bool* pOk)
     std::double_t ret(0);
 
     bool ok = (parameterData.size() >= sizeof(std::double_t)); // 8 bytes expected.
-    ok = ok && (sizeof(std::uint64_t) == sizeof(std::double_t)); // Required for pointer cast to work
+    ok = ok && (sizeof(std::uint64_t) == sizeof(std::double_t)); // Required for memcpy below
     if (ok)
     {
         std::uint64_t intValue = (((static_cast<std::uint64_t>(parameterData[0]) << uint8_56) & 0xff00000000000000ULL) +
@@ -306,7 +307,7 @@ std::double_t DataToDouble(const ByteVector& parameterData, bool* pOk)
                                   ((static_cast<std::uint64_t>(parameterData[5]) << uint8_16) & 0x0000000000ff0000ULL) +
                                   ((static_cast<std::uint64_t>(parameterData[6]) << uint8_8)  & 0x000000000000ff00ULL) +
                                   parameterData[7]);
-        ret = *(std::double_t*)&intValue;
+        std::memcpy(&ret, &intValue, sizeof(ret)); // avoids strict-aliasing UB / alignment faults
     }
 
     if (pOk != nullptr)
@@ -319,8 +320,9 @@ std::double_t DataToDouble(const ByteVector& parameterData, bool* pOk)
 
 ByteVector DataFromDouble(std::double_t doubleValue)
 {
-    assert(sizeof(std::uint64_t) == sizeof(std::double_t)); // Required for pointer cast to work
-    std::uint64_t intValue = *(std::uint64_t*)&doubleValue;
+    assert(sizeof(std::uint64_t) == sizeof(std::double_t)); // Required for memcpy below
+    std::uint64_t intValue(0);
+    std::memcpy(&intValue, &doubleValue, sizeof(intValue));
 
     return ByteVector
         ({
@@ -337,10 +339,11 @@ ByteVector DataFromDouble(std::double_t doubleValue)
 
 ByteVector DataFromPosition(std::float_t x, std::float_t y, std::float_t z)
 {
-    assert(sizeof(std::uint32_t) == sizeof(std::float_t)); // Required for pointer cast below
-    std::uint32_t xInt = *(std::uint32_t*)&x;
-    std::uint32_t yInt = *(std::uint32_t*)&y;
-    std::uint32_t zInt = *(std::uint32_t*)&z;
+    assert(sizeof(std::uint32_t) == sizeof(std::float_t)); // Required for memcpy below
+    std::uint32_t xInt(0), yInt(0), zInt(0);
+    std::memcpy(&xInt, &x, sizeof(xInt));
+    std::memcpy(&yInt, &y, sizeof(yInt));
+    std::memcpy(&zInt, &z, sizeof(zInt));
 
     ByteVector ret
     ({
@@ -371,39 +374,40 @@ ByteVector DataFromAimingAndPosition(std::float_t hor, std::float_t vert, std::f
     ByteVector ret;
     ret.reserve(6 * 4);
 
-    assert(sizeof(std::uint32_t) == sizeof(std::float_t)); // Required for pointer cast to work
+    assert(sizeof(std::uint32_t) == sizeof(std::float_t)); // Required for memcpy below
 
-    std::uint32_t intValue = *(std::uint32_t*)&hor;
+    std::uint32_t intValue(0);
+    std::memcpy(&intValue, &hor, sizeof(intValue));
     ret.push_back(static_cast<std::uint8_t>(intValue >> 24));
     ret.push_back(static_cast<std::uint8_t>(intValue >> 16));
     ret.push_back(static_cast<std::uint8_t>(intValue >> 8));
     ret.push_back(static_cast<std::uint8_t>(intValue));
 
-    intValue = *(std::uint32_t*)&vert;
+    std::memcpy(&intValue, &vert, sizeof(intValue));
     ret.push_back(static_cast<std::uint8_t>(intValue >> 24));
     ret.push_back(static_cast<std::uint8_t>(intValue >> 16));
     ret.push_back(static_cast<std::uint8_t>(intValue >> 8));
     ret.push_back(static_cast<std::uint8_t>(intValue));
 
-    intValue = *(std::uint32_t*)&rot;
+    std::memcpy(&intValue, &rot, sizeof(intValue));
     ret.push_back(static_cast<std::uint8_t>(intValue >> 24));
     ret.push_back(static_cast<std::uint8_t>(intValue >> 16));
     ret.push_back(static_cast<std::uint8_t>(intValue >> 8));
     ret.push_back(static_cast<std::uint8_t>(intValue));
 
-    intValue = *(std::uint32_t*)&x;
+    std::memcpy(&intValue, &x, sizeof(intValue));
     ret.push_back(static_cast<std::uint8_t>(intValue >> 24));
     ret.push_back(static_cast<std::uint8_t>(intValue >> 16));
     ret.push_back(static_cast<std::uint8_t>(intValue >> 8));
     ret.push_back(static_cast<std::uint8_t>(intValue));
 
-    intValue = *(std::uint32_t*)&y;
+    std::memcpy(&intValue, &y, sizeof(intValue));
     ret.push_back(static_cast<std::uint8_t>(intValue >> 24));
     ret.push_back(static_cast<std::uint8_t>(intValue >> 16));
     ret.push_back(static_cast<std::uint8_t>(intValue >> 8));
     ret.push_back(static_cast<std::uint8_t>(intValue));
 
-    intValue = *(std::uint32_t*)&z;
+    std::memcpy(&intValue, &z, sizeof(intValue));
     ret.push_back(static_cast<std::uint8_t>(intValue >> 24));
     ret.push_back(static_cast<std::uint8_t>(intValue >> 16));
     ret.push_back(static_cast<std::uint8_t>(intValue >> 8));
