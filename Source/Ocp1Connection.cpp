@@ -235,6 +235,20 @@ void Ocp1Connection::initialiseWithSocket(std::unique_ptr<NanoSocket> newSocket)
 // thread. When true, they are posted to the shared scheduler and run on its
 // thread instead — see the constructor documentation in the header.
 
+void Ocp1Connection::SafeInvoke(const std::function<void()>& task)
+{
+    try
+    {
+        task();
+    }
+    catch (...)
+    {
+        // A throwing callback must not kill the socket read thread (dropping the connection
+        // silently) nor (worse) go uncaught all the way to std::terminate. Contain it here.
+        assert(false && "Ocp1Connection: callback threw; must not throw.");
+    }
+}
+
 void Ocp1Connection::dispatchOrCall(std::function<void(Ocp1Connection&)> fn)
 {
     if (useMessageThread)
@@ -248,7 +262,7 @@ void Ocp1Connection::dispatchOrCall(std::function<void(Ocp1Connection&)> fn)
     }
     else
     {
-        safeAction->ifSafe(fn);
+        SafeInvoke([this, &fn]() { safeAction->ifSafe(fn); });
     }
 }
 
